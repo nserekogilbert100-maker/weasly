@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savings &amp; Loan Group Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              950: '#071915',
+              900: '#0b2922',
+              800: '#103b31',
+              700: '#165244',
+              600: '#1d6b59',
+              500: '#258770',
+              100: '#d7f2eb',
+              50: '#effaf7',
+            },
+            slatex: {
+              950: '#0b1120',
+              900: '#0f172a',
+              850: '#172033',
+              800: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Tabular numbers ensure clean financial alignment */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle custom scrollbars for wide financial tables on mobile */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.04);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+
+    /* Clean Print Stylesheet for Passbooks & Single-Column Cashbook */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11pt !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        break-inside: avoid;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      th, td {
+        border-bottom: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        padding: 6px 8px !important;
+      }
+      th {
+        background-color: #f1f5f9 !important;
+        font-weight: 700 !important;
+      }
+      .print-section-hidden {
+        display: none !important;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen flex flex-col selection:bg-brand-600 selection:text-white">
+
+  <!-- Toast / Non-blocking Notification Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print" aria-live="polite"></div>
+
+  <!-- Top Navigation & Group Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Group Identity -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-brand-600/20 border border-brand-500/40 flex items-center justify-center shrink-0 text-brand-100">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h1 id="header-group-name" class="text-lg sm:text-xl font-bold tracking-tight truncate text-white"></h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                  Offline Ready
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 truncate">Savings, Member &amp; Non-Member Loans, 0% Grants &amp; Cashbook</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="openQuickRenameModal()" class="md:hidden px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Rename
+          </button>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pb-1 md:pb-0" aria-label="Main sections">
+          <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5">
+            <span>Dashboard</span>
+          </button>
+          <button type="button" data-tab="members" onclick="switchTab('members')" class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5">
+            <span>Members &amp; Passbooks</span>
+          </button>
+          <button type="button" data-tab="loans" onclick="switchTab('loans')" class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5">
+            <span>Loans &amp; Grants</span>
+          </button>
+          <button type="button" data-tab="cashbook" onclick="switchTab('cashbook')" class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5">
+            <span>Single-Column Cashbook</span>
+          </button>
+          <button type="button" data-tab="settings" onclick="switchTab('settings')" class="nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5">
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="tab-view space-y-6">
+      <!-- Overdue Carry-Forward Alert Panel (Dynamically populated) -->
+      <div id="overdue-alert-panel" class="hidden no-print"></div>
+
+      <!-- Top KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <!-- Group Savings Total -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span>Group Savings</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <p id="kpi-savings-total" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums"></p>
+          <p id="kpi-savings-sub" class="mt-1 text-xs text-slate-500 tabular-nums"></p>
+        </div>
+
+        <!-- Active Loans (Members vs Non-Members) -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span>Active Loans</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          </div>
+          <p id="kpi-active-loans" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums"></p>
+          <p id="kpi-loans-split" class="mt-1 text-xs text-slate-500 tabular-nums"></p>
+        </div>
+
+        <!-- Total Interest Earned -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span>Interest Earned</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
+          </div>
+          <p id="kpi-interest-total" class="mt-2 text-2xl font-bold text-brand-700 tabular-nums"></p>
+          <p id="kpi-interest-split" class="mt-1 text-xs text-slate-500 tabular-nums"></p>
+        </div>
+
+        <!-- Total Grants Disbursed (0%) -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span>0% Member Grants</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+          </div>
+          <p id="kpi-grants-total" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums"></p>
+          <p id="kpi-grants-sub" class="mt-1 text-xs text-slate-500 tabular-nums"></p>
+        </div>
+
+        <!-- Cashbook Balance / Net Position -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 border border-slate-800 shadow-sm sm:col-span-2 xl:col-span-1">
+          <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span>Cash in Hand</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <p id="kpi-cash-balance" class="mt-2 text-2xl font-bold text-emerald-300 tabular-nums"></p>
+          <p id="kpi-net-position" class="mt-1 text-xs text-slate-400 tabular-nums"></p>
+        </div>
+      </div>
+
+      <!-- Visual Breakdown & Quick Actions -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Portfolio Composition Bars -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Loan &amp; Interest Breakdown</h2>
+              <p class="text-xs text-slate-500">Comparing Member vs. Non-Member lending and interest income</p>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button type="button" onclick="switchTab('members')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 transition">
+                + Deposit Savings
+              </button>
+              <button type="button" onclick="switchTab('loans')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+                + Issue Loan / Grant
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Principal Bar -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-medium">
+              <span class="text-slate-700">Outstanding Loan Principal (Members vs. Non-Members)</span>
+              <span id="bar-principal-labels" class="text-slate-500 tabular-nums"></span>
+            </div>
+            <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
+              <div id="bar-member-principal" class="bg-brand-600 h-full transition-all duration-300" style="width: 0%"></div>
+              <div id="bar-nonmember-principal" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap gap-4 text-xs text-slate-600">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-brand-600"></span>Members</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Non-Members</span>
+            </div>
+          </div>
+
+          <!-- Interest Earned Bar -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex justify-between text-xs font-medium">
+              <span class="text-slate-700">Interest Earned (Members vs. Non-Members)</span>
+              <span id="bar-interest-labels" class="text-slate-500 tabular-nums"></span>
+            </div>
+            <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
+              <div id="bar-member-interest" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+              <div id="bar-nonmember-interest" class="bg-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap gap-4 text-xs text-slate-600">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>Member Interest</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>Non-Member Interest</span>
+            </div>
+          </div>
+
+          <!-- Carry-Forward Policy Summary -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <span class="font-semibold text-slate-800 block">Member Grants</span>
+              Fixed at 0% interest; tracked separately from repayable loans.
+            </div>
+            <div>
+              <span class="font-semibold text-slate-800 block">Late Grace Period</span>
+              Loans &gt; 15 days past due qualify for compound carry-forward.
+            </div>
+            <div>
+              <span class="font-semibold text-slate-800 block">Compound Carry-Forward</span>
+              10% for Members &amp; 15% for Non-Members on (Principal + Interest).
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Cashbook Activity -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Recent Cashbook</h2>
+            <button type="button" onclick="switchTab('cashbook')" class="text-xs font-semibold text-brand-700 hover:underline no-print">
+              View All →
+            </button>
+          </div>
+          <div id="dashboard-recent-tx" class="space-y-3 flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MEMBERS & PASSBOOKS ==================== -->
+    <section id="view-members" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+        <!-- Add / Edit Member Form -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm">
+          <h2 id="member-form-title" class="text-base font-bold text-slate-900 mb-1">Add New Member</h2>
+          <p class="text-xs text-slate-500 mb-4">Opening savings are recorded automatically in the cashbook.</p>
+
+          <form id="member-form" onsubmit="handleMemberSubmit(event)" class="space-y-3.5">
+            <input type="hidden" id="member-edit-id" />
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="member-name">Full Name *</label>
+              <input id="member-name" type="text" required placeholder="e.g., Grace Nalwadda" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="member-phone">Phone / Member ID *</label>
+                <input id="member-phone" type="text" required placeholder="e.g., MEM-001 / 077..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="member-joined">Join Date *</label>
+                <input id="member-joined" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+            </div>
+            <div id="member-opening-wrap">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="member-opening">Opening Savings</label>
+              <input id="member-opening" type="number" min="0" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div class="flex items-center gap-2 pt-2">
+              <button type="submit" id="member-submit-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition">
+                Save Member
+              </button>
+              <button type="button" id="member-cancel-btn" onclick="resetMemberForm()" class="hidden py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Record Savings Deposit / Withdrawal -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm lg:col-span-2">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Member Savings Transaction</h2>
+          <p class="text-xs text-slate-500 mb-4">Deposits increase member savings &amp; cashbook; withdrawals reduce member savings &amp; cashbook.</p>
+
+          <form id="savings-tx-form" onsubmit="handleSavingsTxSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="stx-member">Select Member *</label>
+              <select id="stx-member" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="stx-type">Action *</label>
+              <select id="stx-type" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="DEPOSIT">Savings Deposit (+)</option>
+                <option value="WITHDRAWAL">Savings Withdrawal (-)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="stx-amount">Amount *</label>
+              <input id="stx-amount" type="number" min="0.01" step="any" required placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="stx-date">Date *</label>
+              <input id="stx-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div class="sm:col-span-2 md:col-span-4">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="stx-note">Notes / Receipt Reference</label>
+              <input id="stx-note" type="text" placeholder="e.g., Weekly contribution or school fees withdrawal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                Post Entry
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Members Directory Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden no-print">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Members Directory</h2>
+            <p class="text-xs text-slate-500">Click "Passbook" on any member to open their printable passbook statement</p>
+          </div>
+          <input id="member-search" type="search" oninput="renderMembersSection()" placeholder="Search member name or ID..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Member</th>
+                <th class="py-3 px-4">ID / Phone</th>
+                <th class="py-3 px-4">Joined</th>
+                <th class="py-3 px-4 text-right">Savings Balance</th>
+                <th class="py-3 px-4 text-right">Active Loans / Grants</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="members-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Member Passbook View (Printable) -->
+      <div id="passbook-panel" class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm print-card">
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">Member Passbook Statement</p>
+            <h2 id="passbook-group-name" class="text-xl font-bold text-slate-900 mt-0.5"></h2>
+            <div id="passbook-member-meta" class="text-xs text-slate-600 mt-1 space-y-0.5"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="passbook-member-select" onchange="selectPassbookMember(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+            <button type="button" onclick="printPassbook()" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <span>Print Passbook</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="passbook-summary-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3">Date</th>
+                <th class="py-2.5 px-3">Entry Type</th>
+                <th class="py-2.5 px-3">Details</th>
+                <th class="py-2.5 px-3 text-right">Savings (+/-)</th>
+                <th class="py-2.5 px-3 text-right">Savings Bal.</th>
+                <th class="py-2.5 px-3 text-right">Loan / Grant Bal.</th>
+              </tr>
+            </thead>
+            <tbody id="passbook-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LOANS & GRANTS ==================== -->
+    <section id="view-loans" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+        <!-- Issue Loan or 0% Member Grant -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Issue Loan or 0% Member Grant</h2>
+          <p class="text-xs text-slate-500 mb-4">Loans generate interest for the group; Member Grants are always issued at 0% interest.</p>
+
+          <form id="loan-issue-form" onsubmit="handleIssueLoanOrGrant(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-facility-type">Facility Type *</label>
+              <select id="loan-facility-type" onchange="syncLoanFormRules()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="LOAN">Loan (Interest-Bearing)</option>
+                <option value="GRANT">Member Grant (0% Interest)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-borrower-category">Borrower Category *</label>
+              <select id="loan-borrower-category" onchange="syncLoanFormRules()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="MEMBER">Member</option>
+                <option value="NON_MEMBER">Non-Member</option>
+              </select>
+            </div>
+
+            <div id="loan-member-select-wrap">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-member-id">Select Member *</label>
+              <select id="loan-member-id" onchange="syncMemberBorrowerName()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+            </div>
+
+            <div id="loan-borrower-name-wrap">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-borrower-name">Borrower Name *</label>
+              <input id="loan-borrower-name" type="text" required placeholder="e.g., Musa Okello" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-principal">Principal Amount *</label>
+              <input id="loan-principal" type="number" min="1" step="any" required placeholder="e.g., 250000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-interest-rate">Initial Interest Rate (%)</label>
+              <input id="loan-interest-rate" type="number" min="0" max="200" step="any" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <p id="loan-rate-hint" class="text-[11px] text-slate-500 mt-1">Applied once at issuance on principal.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-issue-date">Issue Date *</label>
+              <input id="loan-issue-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="loan-due-date">Due Date *</label>
+              <input id="loan-due-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+
+            <div class="sm:col-span-2 md:col-span-3 flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="text-xs text-slate-500">Late carry-forward (&gt;15 days past due): <strong>10%</strong> Members / <strong>15%</strong> Non-Members compounded on (Principal + Interest).</span>
+              <button type="submit" class="py-2.5 px-5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition shrink-0">
+                Disburse Funds
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Record Repayment Form -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Record Repayment</h2>
+          <p class="text-xs text-slate-500 mb-4">Payments apply first to accrued interest, then to principal.</p>
+
+          <form id="repayment-form" onsubmit="handleRecordRepayment(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="repay-loan-select">Active Loan / Grant *</label>
+              <select id="repay-loan-select" onchange="renderRepaymentPreview()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+            </div>
+            <div id="repay-loan-preview" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1"></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="repay-amount">Payment Amount *</label>
+                <input id="repay-amount" type="number" min="0.01" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="repay-date">Payment Date *</label>
+                <input id="repay-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+              Record Repayment
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Loans & Grants Ledger -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Loans &amp; 0% Grants Register</h2>
+            <p class="text-xs text-slate-500">Tracks days overdue (&gt;15 days triggers compound carry-forward) and carry-forward history</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="loan-filter-type" onchange="renderLoansSection()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+              <option value="ALL">All Types</option>
+              <option value="MEMBER_LOAN">Member Loans</option>
+              <option value="NON_MEMBER_LOAN">Non-Member Loans</option>
+              <option value="MEMBER_GRANT">0% Member Grants</option>
+            </select>
+            <button type="button" onclick="applyAllEligibleCarryForwards()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition">
+              Run 15-Day Carry-Forward
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Borrower</th>
+                <th class="py-3 px-4">Type &amp; Rate</th>
+                <th class="py-3 px-4">Dates &amp; Overdue</th>
+                <th class="py-3 px-4 text-right">Rem. Principal</th>
+                <th class="py-3 px-4 text-right">Rem. Interest</th>
+                <th class="py-3 px-4 text-right">Total Due</th>
+                <th class="py-3 px-4">Status &amp; Carry-Forward</th>
+              </tr>
+            </thead>
+            <tbody id="loans-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SINGLE-COLUMN CASHBOOK ==================== -->
+    <section id="view-cashbook" class="tab-view hidden space-y-6">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm print-card">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">Single-Column Cashbook</p>
+            <h2 id="cashbook-group-title" class="text-xl font-bold text-slate-900 mt-0.5"></h2>
+            <p class="text-xs text-slate-500 mt-0.5">All cash inflows (+) and outflows (-) in a single amount column with running cash balance</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" onclick="exportCashbookCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs sm:text-sm font-semibold transition">
+              Export CSV
+            </button>
+            <button type="button" onclick="exportJSONBackup()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs sm:text-sm font-semibold transition">
+              Backup JSON
+            </button>
+            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+              Print Cashbook
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 my-4 no-print">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1" for="cb-from">From Date</label>
+            <input id="cb-from" type="date" onchange="renderCashbookSection()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1" for="cb-to">To Date</label>
+            <input id="cb-to" type="date" onchange="renderCashbookSection()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1" for="cb-category">Category</label>
+            <select id="cb-category" onchange="renderCashbookSection()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ALL">All Categories</option>
+              <option value="SAVINGS_DEPOSIT">Savings Deposit</option>
+              <option value="SAVINGS_WITHDRAWAL">Savings Withdrawal</option>
+              <option value="LOAN_DISBURSEMENT">Loan Disbursement</option>
+              <option value="GRANT_DISBURSEMENT">0% Grant Disbursement</option>
+              <option value="LOAN_REPAYMENT">Loan / Grant Repayment</option>
+              <option value="MANUAL_ENTRY">Manual Cash Adjustment</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="clearCashbookFilters()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+              Reset Filters
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Manual Cash Entry (e.g., Bank charges, misc income/expense) -->
+        <form id="manual-cash-form" onsubmit="handleManualCashEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 p-3.5 mb-5 rounded-xl bg-slate-50 border border-slate-200/80 items-end no-print">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="mcb-date">Date</label>
+            <input id="mcb-date" type="date" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="mcb-desc">Other Cash Item (e.g., Bank fee, welfare)</label>
+            <input id="mcb-desc" type="text" required placeholder="Description..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="mcb-signed-amount">Amount (+ In / - Out)</label>
+            <input id="mcb-signed-amount" type="number" step="any" required placeholder="-5000 or +20000" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white tabular-nums" />
+          </div>
+          <button type="submit" class="py-1.5 px-3 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition">
+            + Cash Entry
+          </button>
+        </form>
+
+        <!-- Single-Column Cashbook Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Description / Reference</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4 text-right">Amount (+ In / - Out)</th>
+                <th class="py-3 px-4 text-right">Running Balance</th>
+              </tr>
+            </thead>
+            <tbody id="cashbook-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SETTINGS ==================== -->
+    <section id="view-settings" class="tab-view hidden space-y-6 no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Group Configuration -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Savings Group Settings</h2>
+          <p class="text-xs text-slate-500 mb-4">Customize your group name and currency symbol anytime. Changes update headers, passbooks, and cashbooks immediately.</p>
+
+          <form id="settings-form" onsubmit="handleSaveSettings(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="set-group-name">Savings Group Name *</label>
+              <input id="set-group-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="set-currency">Currency Code / Symbol *</label>
+                <input id="set-currency" type="text" required maxlength="10" placeholder="UGX" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" for="set-default-rate">Default Initial Loan Rate (%)</label>
+                <input id="set-default-rate" type="number" min="0" max="200" step="any" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+            </div>
+
+            <!-- Enforced Policy Rules Box -->
+            <div class="p-4 rounded-xl bg-brand-50 border border-brand-200/80 text-xs text-brand-950 space-y-1.5">
+              <p class="font-bold">Enforced Group Rules:</p>
+              <p>• <strong>Member Grants:</strong> Always <strong>0%</strong> interest.</p>
+              <p>• <strong>Late Carry-Forward Threshold:</strong> More than <strong>15 days</strong> past due date.</p>
+              <p>• <strong>Compound Carry-Forward Rates:</strong> <strong>10%</strong> for Members and <strong>15%</strong> for Non-Members on <code>(Remaining Principal + Remaining Interest)</code>.</p>
+            </div>
+
+            <button type="submit" class="py-2.5 px-5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition">
+              Save Group Settings
+            </button>
+          </form>
+        </div>
+
+        <!-- Offline Data Management: Backup, Restore, Sample Data & Reset -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Offline Data &amp; Backup</h2>
+          <p class="text-xs text-slate-500">All data lives locally in your browser (<code>localStorage</code>). Export JSON backups regularly or restore from a backup file.</p>
+
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="exportJSONBackup()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+              Download JSON Backup
+            </button>
+            <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              <span>Restore JSON Backup</span>
+              <input type="file" accept=".json,application/json" onchange="importJSONBackup(event)" class="hidden" />
+            </label>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 space-y-2.5">
+            <p class="text-xs font-semibold text-slate-700">Demo Data or Clean Start</p>
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" onclick="loadSampleDataset()" class="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs sm:text-sm font-semibold transition">
+                Load Sample Group Data
+              </button>
+              <button type="button" onclick="confirmResetAllData()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold transition">
+                Reset / Start Clean
+              </button>
+            </div>
+            <div id="reset-confirm-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2">
+              <span>Erase all members, loans, grants, and cashbook entries?</span>
+              <div class="flex gap-2">
+                <button type="button" onclick="executeResetAllData()" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold">Yes, Erase</button>
+                <button type="button" onclick="document.getElementById('reset-confirm-box').classList.add('hidden')" class="px-3 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-medium">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Quick Rename Modal -->
+  <div id="quick-rename-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Rename Savings Group</h3>
+        <button type="button" onclick="closeQuickRenameModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleQuickRenameSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1" for="quick-group-name">Group Name</label>
+          <input id="quick-group-name" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeQuickRenameModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-700 text-white text-sm font-semibold">Update Name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+    <span id="footer-group-name" class="font-semibold text-slate-700"></span> &bull; Saved locally in browser &bull; 15-Day Late Compound Carry-Forward (10% Member / 15% Non-Member) &bull; 0% Member Grants
+  </footer>
+
+  <script>
+    /* =========================================================================
+       STATE & PERSISTENCE ARCHITECTURE
+       Stored in localStorage under STORAGE_KEY so the app works 100% offline.
+       ========================================================================= */
+    const STORAGE_KEY = 'slgm_offline_state_v1';
+
+    let state = {
+      settings: {
+        groupName: 'Namugongo Unity Savings & Loan Group',
+        currency: 'UGX',
+        defaultLoanRate: 10,
+      },
+      members: [],        // { id, name, phone, joinedDate, savingsBalance }
+      savingsTx: [],      // { id, memberId, type: 'DEPOSIT'|'WITHDRAWAL', amount, date, note }
+      loans: [],          // { id, facilityType: 'LOAN'|'GRANT', borrowerCategory: 'MEMBER'|'NON_MEMBER', memberId, borrowerName, principal, interestRate, initialInterest, remainingPrincipal, remainingInterest, interestEarned, issueDate, dueDate, carryForwards: [] }
+      repayments: [],     // { id, loanId, amount, principalPaid, interestPaid, date }
+      cashbook: [],       // { id, date, description, category, amount } (positive = inflow, negative = outflow)
+      activeTab: 'dashboard',
+      selectedPassbookMemberId: null,
+    };
+
+    function todayISO() {
+      const d = new Date();
+      const off = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - off).toISOString().slice(0, 10);
+    }
+
+    function offsetDaysISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const off = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - off).toISOString().slice(0, 10);
+    }
+
+    function daysBetween(startISO, endISO) {
+      const s = new Date(startISO + 'T00:00:00');
+      const e = new Date(endISO + 'T00:00:00');
+      return Math.floor((e - s) / (1000 * 60 * 60 * 24));
+    }
+
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + '_' + Date.now().toString(36);
+    }
+
+    function formatMoney(num, signed = false) {
+      const n = Number(num) || 0;
+      const absStr = Math.abs(n).toLocaleString(undefined, {
+        minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+        maximumFractionDigits: 2,
+      });
+      const cur = state.settings.currency || 'UGX';
+      if (signed) {
+        if (n > 0) return `+${cur} ${absStr}`;
+        if (n < 0) return `-${cur} ${absStr}`;
+        return `${cur} 0`;
+      }
+      return `${n < 0 ? '-' : ''}${cur} ${absStr}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const palette = {
+        success: 'bg-slate-900 text-white border-emerald-500/50',
+        warn: 'bg-amber-950 text-amber-100 border-amber-500/50',
+        error: 'bg-rose-950 text-rose-100 border-rose-500/50',
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all ${palette[type] || palette.success}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3400);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Could not save to localStorage: ' + err.message, 'error');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            settings: { ...state.settings, ...(parsed.settings || {}) },
+          };
+          return true;
+        }
+      } catch (err) {
+        console.error('Failed to parse saved state:', err);
+      }
+      return false;
+    }
+
+    /* =========================================================================
+       SAMPLE DATASET (FOR QUICK TESTING & DEMONSTRATION)
+       Includes a loan > 15 days overdue so carry-forward can be tested right away.
+       ========================================================================= */
+    function buildSampleState() {
+      const m1 = uid('mem');
+      const m2 = uid('mem');
+      const m3 = uid('mem');
+      const l1 = uid('loan');
+      const l2 = uid('loan');
+      const g1 = uid('grant');
+
+      const dJoin = offsetDaysISO(-90);
+      const dDeposit = offsetDaysISO(-45);
+      const dOverdueIssue = offsetDaysISO(-50);
+      const dOverdueDue = offsetDaysISO(-22); // 22 days past due (> 15 days!)
+      const dActiveIssue = offsetDaysISO(-10);
+      const dActiveDue = offsetDaysISO(20);
+
+      const s1 = 450000;
+      const s2 = 320000;
+      const s3 = 180000;
+
+      const l1Principal = 200000;
+      const l1Interest = 20000; // 10%
+      const l2Principal = 300000;
+      const l2Interest = 45000; // 15%
+      const g1Principal = 100000; // 0% grant
+
+      const cashbook = [
+        { id: uid('cb'), date: dJoin, description: 'Opening Savings — Sarah Namirembe', category: 'SAVINGS_DEPOSIT', amount: s1 },
+        { id: uid('cb'), date: dJoin, description: 'Opening Savings — David Kato', category: 'SAVINGS_DEPOSIT', amount: s2 },
+        { id: uid('cb'), date: dDeposit, description: 'Opening Savings — Faith Nabirye', category: 'SAVINGS_DEPOSIT', amount: s3 },
+        { id: uid('cb'), date: dOverdueIssue, description: 'Loan disbursed to Non-Member: Peter Ssemakula', category: 'LOAN_DISBURSEMENT', amount: -l1Principal },
+        { id: uid('cb'), date: dActiveIssue, description: 'Loan disbursed to Member: David Kato', category: 'LOAN_DISBURSEMENT', amount: -l2Principal },
+        { id: uid('cb'), date: dActiveIssue, description: '0% Grant disbursed to Member: Faith Nabirye', category: 'GRANT_DISBURSEMENT', amount: -g1Principal },
+      ];
+
+      return {
+        settings: {
+          groupName: 'Namugongo Unity Savings & Loan Group',
+          currency: 'UGX',
+          defaultLoanRate: 10,
+        },
+        members: [
+          { id: m1, name: 'Sarah Namirembe', phone: 'MEM-001 / 0772100101', joinedDate: dJoin, savingsBalance: s1 },
+          { id: m2, name: 'David Kato', phone: 'MEM-002 / 0701200202', joinedDate: dJoin, savingsBalance: s2 },
+          { id: m3, name: 'Faith Nabirye', phone: 'MEM-003 / 0783300303', joinedDate: dDeposit, savingsBalance: s3 },
+        ],
+        savingsTx: [
+          { id: uid('stx'), memberId: m1, type: 'DEPOSIT', amount: s1, date: dJoin, note: 'Opening savings balance' },
+          { id: uid('stx'), memberId: m2, type: 'DEPOSIT', amount: s2, date: dJoin, note: 'Opening savings balance' },
+          { id: uid('stx'), memberId: m3, type: 'DEPOSIT', amount: s3, date: dDeposit, note: 'Opening savings balance' },
+        ],
+        loans: [
+          {
+            id: l1,
+            facilityType: 'LOAN',
+            borrowerCategory: 'NON_MEMBER',
+            memberId: null,
+            borrowerName: 'Peter Ssemakula',
+            principal: l1Principal,
+            interestRate: 10,
+            initialInterest: l1Interest,
+            remainingPrincipal: l1Principal,
+            remainingInterest: l1Interest,
+            interestEarned: 0,
+            issueDate: dOverdueIssue,
+            dueDate: dOverdueDue,
+            carryForwards: [],
+          },
+          {
+            id: l2,
+            facilityType: 'LOAN',
+            borrowerCategory: 'MEMBER',
+            memberId: m2,
+            borrowerName: 'David Kato',
+            principal: l2Principal,
+            interestRate: 15,
+            initialInterest: l2Interest,
+            remainingPrincipal: l2Principal,
+            remainingInterest: l2Interest,
+            interestEarned: 0,
+            issueDate: dActiveIssue,
+            dueDate: dActiveDue,
+            carryForwards: [],
+          },
+          {
+            id: g1,
+            facilityType: 'GRANT',
+            borrowerCategory: 'MEMBER',
+            memberId: m3,
+            borrowerName: 'Faith Nabirye',
+            principal: g1Principal,
+            interestRate: 0,
+            initialInterest: 0,
+            remainingPrincipal: g1Principal,
+            remainingInterest: 0,
+            interestEarned: 0,
+            issueDate: dActiveIssue,
+            dueDate: offsetDaysISO(60),
+            carryForwards: [],
+          },
+        ],
+        repayments: [],
+        cashbook,
+        activeTab: 'dashboard',
+        selectedPassbookMemberId: m1,
+      };
+    }
+
+    /* =========================================================================
+       15-DAY LATE PAYMENT COMPOUND CARRY-FORWARD ENGINE
+       - Grants (0%) are never compounded.
+       - Only interest-bearing loans with remaining balance > 0 and
+         daysOverdue > 15 qualify for compound carry-forward.
+       - Rate: 10% for MEMBER loans, 15% for NON_MEMBER loans.
+       - Applied on (remainingPrincipal + remainingInterest).
+       - Advances dueDate by +30 days so the same 15-day window is not
+         double-counted on the same day, while recording every cycle in
+         loan.carryForwards.
+       ========================================================================= */
+    function getLoanOverdueDays(loan) {
+      const totalDue = (Number(loan.remainingPrincipal) || 0) + (Number(loan.remainingInterest) || 0);
+      if (totalDue <= 0.0001) return 0;
+      const diff = daysBetween(loan.dueDate, todayISO());
+      return Math.max(0, diff);
+    }
+
+    function isLoanEligibleForCarryForward(loan) {
+      if (loan.facilityType !== 'LOAN') return false;
+      const totalDue = (Number(loan.remainingPrincipal) || 0) + (Number(loan.remainingInterest) || 0);
+      if (totalDue <= 0.0001) return false;
+      return getLoanOverdueDays(loan) > 15;
+    }
+
+    function getCarryForwardRate(loan) {
+      return loan.borrowerCategory === 'MEMBER' ? 0.10 : 0.15;
+    }
+
+    function applyCarryForwardToLoan(loanId) {
+      const loan = state.loans.find((l) => l.id === loanId);
+      if (!loan || !isLoanEligibleForCarryForward(loan)) return false;
+
+      const rate = getCarryForwardRate(loan);
+      const baseAmount = (Number(loan.remainingPrincipal) || 0) + (Number(loan.remainingInterest) || 0);
+      const compoundCharge = Number((baseAmount * rate).toFixed(2));
+      const newTotalDue = Number((baseAmount + compoundCharge).toFixed(2));
+      const overdueDaysAtApplication = getLoanOverdueDays(loan);
+
+      // Add compound charge to remainingInterest so principal remains clear and interest reflects the penalty/carry-forward
+      loan.remainingInterest = Number(((Number(loan.remainingInterest) || 0) + compoundCharge).toFixed(2));
+
+      // Advance due date by 30 days from today so it won't immediately re-trigger on the same day
+      const nextDue = new Date(todayISO() + 'T00:00:00');
+      nextDue.setDate(nextDue.getDate() + 30);
+      const nextDueISO = nextDue.toISOString().slice(0, 10);
+
+      loan.carryForwards.push({
+        id: uid('cf'),
+        appliedDate: todayISO(),
+        overdueDays: overdueDaysAtApplication,
+        ratePercent: rate * 100,
+        baseAmount,
+        compoundCharge,
+        newTotalDue,
+        previousDueDate: loan.dueDate,
+        newDueDate: nextDueISO,
+      });
+
+      loan.dueDate = nextDueISO;
+      return true;
+    }
+
+    function applyAllEligibleCarryForwards() {
+      let count = 0;
+      state.loans.forEach((loan) => {
+        if (applyCarryForwardToLoan(loan.id)) count++;
+      });
+      if (count > 0) {
+        saveState();
+        renderAll();
+        showToast(`Applied 15-day compound carry-forward to ${count} overdue loan(s).`, 'warn');
+      } else {
+        showToast('No loans are currently eligible (>15 days past due with balance).', 'success');
+      }
+    }
+
+    /* =========================================================================
+       NAVIGATION & GROUP NAME SYNC
+       ========================================================================= */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${tabName}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-brand-600 text-white shadow-xs'
+          : 'nav-tab px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white';
+      });
+      saveState();
+      renderAll();
+    }
+
+    function openQuickRenameModal() {
+      document.getElementById('quick-group-name').value = state.settings.groupName;
+      document.getElementById('quick-rename-modal').classList.remove('hidden');
+    }
+
+    function closeQuickRenameModal() {
+      document.getElementById('quick-rename-modal').classList.add('hidden');
+    }
+
+    function handleQuickRenameSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('quick-group-name').value.trim();
+      if (!val) return;
+      state.settings.groupName = val;
+      saveState();
+      closeQuickRenameModal();
+      renderAll();
+      showToast('Savings group name updated.');
+    }
+
+    function syncGroupNameLabels() {
+      const name = state.settings.groupName || 'Savings Group';
+      document.title = `${name} — Savings & Loan Manager`;
+      document.getElementById('header-group-name').textContent = name;
+      document.getElementById('footer-group-name').textContent = name;
+      document.getElementById('passbook-group-name').textContent = name;
+      document.getElementById('cashbook-group-title').textContent = `${name} — Single-Column Cashbook`;
+    }
+
+    /* =========================================================================
+       DASHBOARD RENDERING
+       ========================================================================= */
+    function computeMetrics() {
+      const savingsTotal = state.members.reduce((sum, m) => sum + (Number(m.savingsBalance) || 0), 0);
+
+      let memberActivePrincipal = 0;
+      let nonMemberActivePrincipal = 0;
+      let memberInterestEarned = 0;
+      let nonMemberInterestEarned = 0;
+      let memberAccruedInterest = 0;
+      let nonMemberAccruedInterest = 0;
+      let totalGrantsDisbursed = 0;
+      let totalGrantsOutstanding = 0;
+      let activeLoanCount = 0;
+
+      state.loans.forEach((l) => {
+        const remP = Number(l.remainingPrincipal) || 0;
+        const remI = Number(l.remainingInterest) || 0;
+        const earnedI = Number(l.interestEarned) || 0;
+
+        if (l.facilityType === 'GRANT') {
+          totalGrantsDisbursed += Number(l.principal) || 0;
+          totalGrantsOutstanding += remP;
+          return;
+        }
+
+        if (remP + remI > 0.0001) activeLoanCount++;
+
+        if (l.borrowerCategory === 'MEMBER') {
+          memberActivePrincipal += remP;
+          memberInterestEarned += earnedI;
+          memberAccruedInterest += remI;
+        } else {
+          nonMemberActivePrincipal += remP;
+          nonMemberInterestEarned += earnedI;
+          nonMemberAccruedInterest += remI;
+        }
+      });
+
+      const cashBalance = state.cashbook.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+      const totalActiveLoans = memberActivePrincipal + nonMemberActivePrincipal + memberAccruedInterest + nonMemberAccruedInterest;
+      const totalInterestEarned = memberInterestEarned + nonMemberInterestEarned;
+      const netPosition = cashBalance + totalActiveLoans + totalGrantsOutstanding - savingsTotal;
+
+      const eligibleOverdue = state.loans.filter(isLoanEligibleForCarryForward);
+
+      return {
+        savingsTotal,
+        totalActiveLoans,
+        memberActivePrincipal,
+        nonMemberActivePrincipal,
+        totalInterestEarned,
+        memberInterestEarned,
+        nonMemberInterestEarned,
+        memberAccruedInterest,
+        nonMemberAccruedInterest,
+        totalGrantsDisbursed,
+        totalGrantsOutstanding,
+        activeLoanCount,
+        cashBalance,
+        netPosition,
+        eligibleOverdue,
+      };
+    }
+
+    function renderDashboard() {
+      const m = computeMetrics();
+
+      document.getElementById('kpi-savings-total').textContent = formatMoney(m.savingsTotal);
+      document.getElementById('kpi-savings-sub').textContent = `${state.members.length} active member(s)`;
+
+      document.getElementById('kpi-active-loans').textContent = formatMoney(m.totalActiveLoans);
+      document.getElementById('kpi-loans-split').textContent = `M: ${formatMoney(m.memberActivePrincipal + m.memberAccruedInterest)} • NM: ${formatMoney(m.nonMemberActivePrincipal + m.nonMemberAccruedInterest)}`;
+
+      document.getElementById('kpi-interest-total').textContent = formatMoney(m.totalInterestEarned);
+      document.getElementById('kpi-interest-split').textContent = `M: ${formatMoney(m.memberInterestEarned)} • NM: ${formatMoney(m.nonMemberInterestEarned)}`;
+
+      document.getElementById('kpi-grants-total').textContent = formatMoney(m.totalGrantsDisbursed);
+      document.getElementById('kpi-grants-sub').textContent = `0% Interest • Bal: ${formatMoney(m.totalGrantsOutstanding)}`;
+
+      document.getElementById('kpi-cash-balance').textContent = formatMoney(m.cashBalance);
+      document.getElementById('kpi-net-position').textContent = `Net Surplus/Position: ${formatMoney(m.netPosition, true)}`;
+
+      // Overdue >15 days panel
+      const alertPanel = document.getElementById('overdue-alert-panel');
+      if (m.eligibleOverdue.length > 0) {
+        alertPanel.classList.remove('hidden');
+        const rowsHtml = m.eligibleOverdue.map((l) => {
+          const days = getLoanOverdueDays(l);
+          const ratePct = l.borrowerCategory === 'MEMBER' ? 10 : 15;
+          const base = (Number(l.remainingPrincipal) || 0) + (Number(l.remainingInterest) || 0);
+          const estCharge = base * (ratePct / 100);
+          return `<li class="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-amber-200/70 last:border-0">
+            <span><strong>${escapeHtml(l.borrowerName)}</strong> (${l.borrowerCategory === 'MEMBER' ? 'Member' : 'Non-Member'}) — <strong>${days} days overdue</strong> (Due ${l.dueDate})</span>
+            <span class="tabular-nums font-semibold">+${ratePct}% carry-forward ≈ ${formatMoney(estCharge)} on ${formatMoney(base)}</span>
+          </li>`;
+        }).join('');
+
+        alertPanel.innerHTML = `
+          <div class="rounded-2xl bg-amber-50 border border-amber-300 p-4 sm:p-5 text-amber-950 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-800">15-Day Late Payment Alert (${m.eligibleOverdue.length})</p>
+                <p class="text-sm font-semibold mt-0.5">Loans past due date by more than 15 days qualify for compound carry-forward (10% Member / 15% Non-Member).</p>
+              </div>
+              <button type="button" onclick="applyAllEligibleCarryForwards()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition shrink-0">
+                Apply Compound Carry-Forward Now
+              </button>
+            </div>
+            <ul class="mt-3 text-xs space-y-1">${rowsHtml}</ul>
+          </div>
+        `;
+      } else {
+        alertPanel.classList.add('hidden');
+        alertPanel.innerHTML = '';
+      }
+
+      // Breakdown bars
+      const pTotal = m.memberActivePrincipal + m.nonMemberActivePrincipal;
+      const mPPct = pTotal > 0 ? (m.memberActivePrincipal / pTotal) * 100 : 0;
+      const nmPPct = pTotal > 0 ? (m.nonMemberActivePrincipal / pTotal) * 100 : 0;
+      document.getElementById('bar-member-principal').style.width = `${mPPct}%`;
+      document.getElementById('bar-nonmember-principal').style.width = `${nmPPct}%`;
+      document.getElementById('bar-principal-labels').textContent = `${formatMoney(m.memberActivePrincipal)} / ${formatMoney(m.nonMemberActivePrincipal)}`;
+
+      const iTotal = m.memberInterestEarned + m.nonMemberInterestEarned;
+      const mIPct = iTotal > 0 ? (m.memberInterestEarned / iTotal) * 100 : 0;
+      const nmIPct = iTotal > 0 ? (m.nonMemberInterestEarned / iTotal) * 100 : 0;
+      document.getElementById('bar-member-interest').style.width = `${mIPct}%`;
+      document.getElementById('bar-nonmember-interest').style.width = `${nmIPct}%`;
+      document.getElementById('bar-interest-labels').textContent = `${formatMoney(m.memberInterestEarned)} / ${formatMoney(m.nonMemberInterestEarned)}`;
+
+      // Recent cashbook (latest 6)
+      const recentBox = document.getElementById('dashboard-recent-tx');
+      const latest = [...state.cashbook].slice(-6).reverse();
+      if (latest.length === 0) {
+        recentBox.innerHTML = `<p class="text-xs text-slate-400 py-8 text-center">No cashbook entries recorded yet.</p>`;
+      } else {
+        recentBox.innerHTML = latest.map((tx) => {
+          const isIn = Number(tx.amount) >= 0;
+          return `
+            <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-medium text-slate-800 truncate">${escapeHtml(tx.description)}</p>
+                <p class="text-[11px] text-slate-400">${tx.date} &bull; ${formatCategoryLabel(tx.category)}</p>
+              </div>
+              <span class="text-xs sm:text-sm font-bold tabular-nums shrink-0 ${isIn ? 'text-emerald-700' : 'text-rose-700'}">
+                ${formatMoney(tx.amount, true)}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    /* =========================================================================
+       MEMBERS, SAVINGS & PASSBOOK LOGIC
+       ========================================================================= */
+    function handleMemberSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('member-edit-id').value;
+      const name = document.getElementById('member-name').value.trim();
+      const phone = document.getElementById('member-phone').value.trim();
+      const joinedDate = document.getElementById('member-joined').value;
+      const opening = Math.max(0, Number(document.getElementById('member-opening').value) || 0);
+
+      if (!name || !phone || !joinedDate) return;
+
+      if (editId) {
+        const mem = state.members.find((m) => m.id === editId);
+        if (mem) {
+          mem.name = name;
+          mem.phone = phone;
+          mem.joinedDate = joinedDate;
+          // Keep borrowerName synced on member loans/grants
+          state.loans.forEach((l) => {
+            if (l.memberId === mem.id) l.borrowerName = name;
+          });
+        }
+        showToast('Member details updated.');
+      } else {
+        const newId = uid('mem');
+        state.members.push({
+          id: newId,
+          name,
+          phone,
+          joinedDate,
+          savingsBalance: opening,
+        });
+        if (opening > 0) {
+          state.savingsTx.push({
+            id: uid('stx'),
+            memberId: newId,
+            type: 'DEPOSIT',
+            amount: opening,
+            date: joinedDate,
+            note: 'Opening savings balance',
+          });
+          state.cashbook.push({
+            id: uid('cb'),
+            date: joinedDate,
+            description: `Opening Savings — ${name}`,
+            category: 'SAVINGS_DEPOSIT',
+            amount: opening,
+          });
+        }
+        if (!state.selectedPassbookMemberId) state.selectedPassbookMemberId = newId;
+        showToast(`Member "${name}" added.`);
+      }
+
+      saveState();
+      resetMemberForm();
+      renderAll();
+    }
+
+    function editMember(memberId) {
+      const mem = state.members.find((m) => m.id === memberId);
+      if (!mem) return;
+      document.getElementById('member-edit-id').value = mem.id;
+      document.getElementById('member-name').value = mem.name;
+      document.getElementById('member-phone').value = mem.phone;
+      document.getElementById('member-joined').value = mem.joinedDate;
+      document.getElementById('member-opening').value = 0;
+      document.getElementById('member-opening-wrap').classList.add('hidden');
+      document.getElementById('member-form-title').textContent = 'Edit Member';
+      document.getElementById('member-submit-btn').textContent = 'Update Member';
+      document.getElementById('member-cancel-btn').classList.remove('hidden');
+      switchTab('members');
+    }
+
+    function resetMemberForm() {
+      document.getElementById('member-edit-id').value = '';
+      document.getElementById('member-form').reset();
+      document.getElementById('member-joined').value = todayISO();
+      document.getElementById('member-opening-wrap').classList.remove('hidden');
+      document.getElementById('member-form-title').textContent = 'Add New Member';
+      document.getElementById('member-submit-btn').textContent = 'Save Member';
+      document.getElementById('member-cancel-btn').classList.add('hidden');
+    }
+
+    function handleSavingsTxSubmit(e) {
+      e.preventDefault();
+      const memberId = document.getElementById('stx-member').value;
+      const type = document.getElementById('stx-type').value;
+      const amount = Number(document.getElementById('stx-amount').value);
+      const date = document.getElementById('stx-date').value;
+      const note = document.getElementById('stx-note').value.trim();
+
+      const mem = state.members.find((m) => m.id === memberId);
+      if (!mem || !(amount > 0) || !date) return;
+
+      if (type === 'WITHDRAWAL' && amount > (Number(mem.savingsBalance) || 0)) {
+        showToast(`Insufficient savings balance for ${mem.name}.`, 'error');
+        return;
+      }
+
+      const delta = type === 'DEPOSIT' ? amount : -amount;
+      mem.savingsBalance = Number(((Number(mem.savingsBalance) || 0) + delta).toFixed(2));
+
+      state.savingsTx.push({
+        id: uid('stx'),
+        memberId,
+        type,
+        amount,
+        date,
+        note: note || (type === 'DEPOSIT' ? 'Savings deposit' : 'Savings withdrawal'),
+      });
+
+      state.cashbook.push({
+        id: uid('cb'),
+        date,
+        description: `${type === 'DEPOSIT' ? 'Savings Deposit' : 'Savings Withdrawal'} — ${mem.name}${note ? ` (${note})` : ''}`,
+        category: type === 'DEPOSIT' ? 'SAVINGS_DEPOSIT' : 'SAVINGS_WITHDRAWAL',
+        amount: delta,
+      });
+
+      state.selectedPassbookMemberId = memberId;
+      saveState();
+      document.getElementById('stx-amount').value = '';
+      document.getElementById('stx-note').value = '';
+      renderAll();
+      showToast(`${type === 'DEPOSIT' ? 'Deposit' : 'Withdrawal'} recorded for ${mem.name}.`);
+    }
+
+    function selectPassbookMember(memberId) {
+      state.selectedPassbookMemberId = memberId;
+      saveState();
+      renderPassbook();
+    }
+
+    function printPassbook() {
+      if (!state.selectedPassbookMemberId && state.members.length > 0) {
+        state.selectedPassbookMemberId = state.members[0].id;
+      }
+      renderPassbook();
+      window.print();
+    }
+
+    function renderMembersSection() {
+      const search = (document.getElementById('member-search')?.value || '').toLowerCase().trim();
+      const filtered = state.members.filter((m) =>
+        m.name.toLowerCase().includes(search) || m.phone.toLowerCase().includes(search)
+      );
+
+      // Populate member dropdowns
+      const stxSelect = document.getElementById('stx-member');
+      const prevStx = stxSelect.value;
+      stxSelect.innerHTML = state.members.length
+        ? state.members.map((m) => `<option value="${m.id}">${escapeHtml(m.name)} (Bal: ${formatMoney(m.savingsBalance)})</option>`).join('')
+        : `<option value="">No members yet — add one on the left</option>`;
+      if (prevStx && state.members.some((m) => m.id === prevStx)) stxSelect.value = prevStx;
+
+      const pbSelect = document.getElementById('passbook-member-select');
+      if (!state.selectedPassbookMemberId && state.members.length > 0) {
+        state.selectedPassbookMemberId = state.members[0].id;
+      }
+      pbSelect.innerHTML = state.members.length
+        ? state.members.map((m) => `<option value="${m.id}" ${m.id === state.selectedPassbookMemberId ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.phone)})</option>`).join('')
+        : `<option value="">No members</option>`;
+
+      // Table rows
+      const tbody = document.getElementById('members-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400">No matching members found.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map((m) => {
+          const memberFacilities = state.loans.filter((l) => l.memberId === m.id);
+          const openDebt = memberFacilities.reduce((sum, l) => sum + (Number(l.remainingPrincipal) || 0) + (Number(l.remainingInterest) || 0), 0);
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(m.name)}</td>
+              <td class="py-3 px-4 text-slate-600">${escapeHtml(m.phone)}</td>
+              <td class="py-3 px-4 text-slate-500 tabular-nums">${m.joinedDate}</td>
+              <td class="py-3 px-4 text-right font-bold text-emerald-700 tabular-nums">${formatMoney(m.savingsBalance)}</td>
+              <td class="py-3 px-4 text-right text-slate-700 tabular-nums">${formatMoney(openDebt)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                <button type="button" onclick="selectPassbookMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold">Passbook</button>
+                <button type="button" onclick="editMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">Edit</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderPassbook();
+    }
+
+    function renderPassbook() {
+      const metaEl = document.getElementById('passbook-member-meta');
+      const sumEl = document.getElementById('passbook-summary-strip');
+      const bodyEl = document.getElementById('passbook-table-body');
+
+      const member = state.members.find((m) => m.id === state.selectedPassbookMemberId) || state.members[0];
+      if (!member) {
+        metaEl.textContent = 'Add a member to generate a passbook.';
+        sumEl.innerHTML = '';
+        bodyEl.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400">No passbook entries available.</td></tr>`;
+        return;
+      }
+
+      metaEl.innerHTML = `<strong>Member:</strong> ${escapeHtml(member.name)} &bull; <strong>ID/Phone:</strong> ${escapeHtml(member.phone)} &bull; <strong>Joined:</strong> ${member.joinedDate} &bull; <strong>Printed:</strong> ${todayISO()}`;
+
+      // Build chronological passbook ledger combining savingsTx, loans/grants, and repayments
+      const entries = [];
+
+      state.savingsTx
+        .filter((t) => t.memberId === member.id)
+        .forEach((t) => {
+          entries.push({
+            date: t.date,
+            order: t.type === 'DEPOSIT' ? 1 : 2,
+            typeLabel: t.type === 'DEPOSIT' ? 'Savings Deposit' : 'Savings Withdrawal',
+            details: t.note || '',
+            savingsDelta: t.type === 'DEPOSIT' ? Number(t.amount) : -Number(t.amount),
+            loanDelta: 0,
+          });
+        });
+
+      state.loans
+        .filter((l) => l.memberId === member.id)
+        .forEach((l) => {
+          const totalIssued = (Number(l.principal) || 0) + (Number(l.initialInterest) || 0);
+          entries.push({
+            date: l.issueDate,
+            order: 3,
+            typeLabel: l.facilityType === 'GRANT' ? '0% Grant Issued' : `Loan Issued (${l.interestRate}%)`,
+            details: `Principal ${formatMoney(l.principal)}${l.facilityType === 'LOAN' ? `, Interest ${formatMoney(l.initialInterest)}` : ' (0% Grant)'} • Due ${l.dueDate}`,
+            savingsDelta: 0,
+            loanDelta: totalIssued,
+          });
+
+          (l.carryForwards || []).forEach((cf) => {
+            entries.push({
+              date: cf.appliedDate,
+              order: 4,
+              typeLabel: `Carry-Forward (${cf.ratePercent}%)`,
+              details: `${cf.overdueDays}d late compound on ${formatMoney(cf.baseAmount)} (+${formatMoney(cf.compoundCharge)})`,
+              savingsDelta: 0,
+              loanDelta: Number(cf.compoundCharge) || 0,
+            });
+          });
+
+          state.repayments
+            .filter((r) => r.loanId === l.id)
+            .forEach((r) => {
+              entries.push({
+                date: r.date,
+                order: 5,
+                typeLabel: l.facilityType === 'GRANT' ? 'Grant Repayment' : 'Loan Repayment',
+                details: `Paid ${formatMoney(r.amount)} (Prin: ${formatMoney(r.principalPaid)}, Int: ${formatMoney(r.interestPaid)})`,
+                savingsDelta: 0,
+                loanDelta: -(Number(r.amount) || 0),
+              });
+            });
+        });
+
+      entries.sort((a, b) => (a.date !== b.date ? a.date.localeCompare(b.date) : a.order - b.order));
+
+      let runSavings = 0;
+      let runLoan = 0;
+      let totalDeposits = 0;
+      let totalWithdrawals = 0;
+
+      if (entries.length === 0) {
+        bodyEl.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400">No passbook transactions yet for ${escapeHtml(member.name)}.</td></tr>`;
+      } else {
+        bodyEl.innerHTML = entries.map((e) => {
+          runSavings = Number((runSavings + e.savingsDelta).toFixed(2));
+          runLoan = Number((runLoan + e.loanDelta).toFixed(2));
+          if (e.savingsDelta > 0) totalDeposits += e.savingsDelta;
+          if (e.savingsDelta < 0) totalWithdrawals += Math.abs(e.savingsDelta);
+
+          return `
+            <tr>
+              <td class="py-2.5 px-3 tabular-nums whitespace-nowrap">${e.date}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(e.typeLabel)}</td>
+              <td class="py-2.5 px-3 text-slate-600">${escapeHtml(e.details)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-medium ${e.savingsDelta > 0 ? 'text-emerald-700' : e.savingsDelta < 0 ? 'text-rose-700' : 'text-slate-400'}">
+                ${e.savingsDelta !== 0 ? formatMoney(e.savingsDelta, true) : '—'}
+              </td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-900">${formatMoney(runSavings)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-semibold ${runLoan > 0 ? 'text-amber-700' : 'text-slate-600'}">${formatMoney(Math.max(0, runLoan))}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      sumEl.innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="text-[11px] text-slate-500 block">Current Savings</span>
+          <span class="text-sm font-bold text-emerald-700 tabular-nums">${formatMoney(member.savingsBalance)}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="text-[11px] text-slate-500 block">Total Deposits</span>
+          <span class="text-sm font-bold text-slate-900 tabular-nums">${formatMoney(totalDeposits)}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="text-[11px] text-slate-500 block">Total Withdrawals</span>
+          <span class="text-sm font-bold text-slate-900 tabular-nums">${formatMoney(totalWithdrawals)}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="text-[11px] text-slate-500 block">Open Loan/Grant Bal.</span>
+          <span class="text-sm font-bold text-amber-700 tabular-nums">${formatMoney(Math.max(0, runLoan))}</span>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       LOANS & 0% GRANTS + REPAYMENTS
+       ========================================================================= */
+    function syncLoanFormRules() {
+      const facility = document.getElementById('loan-facility-type').value;
+      const categoryEl = document.getElementById('loan-borrower-category');
+      const memberWrap = document.getElementById('loan-member-select-wrap');
+      const nameWrap = document.getElementById('loan-borrower-name-wrap');
+      const rateInput = document.getElementById('loan-interest-rate');
+      const rateHint = document.getElementById('loan-rate-hint');
+
+      if (facility === 'GRANT') {
+        // Grants are strictly 0% for members
+        categoryEl.value = 'MEMBER';
+        categoryEl.disabled = true;
+        rateInput.value = 0;
+        rateInput.readOnly = true;
+        rateHint.textContent = 'Enforced: Member Grants are always 0% interest.';
+      } else {
+        categoryEl.disabled = false;
+        rateInput.readOnly = false;
+        if (Number(rateInput.value) === 0) {
+          rateInput.value = state.settings.defaultLoanRate ?? 10;
+        }
+        rateHint.textContent = 'Initial interest applied on principal at issuance.';
+      }
+
+      const isMember = categoryEl.value === 'MEMBER';
+      memberWrap.classList.toggle('hidden', !isMember);
+      nameWrap.classList.toggle('hidden', isMember);
+
+      if (isMember) {
+        syncMemberBorrowerName();
+      } else {
+        document.getElementById('loan-borrower-name').value = '';
+      }
+    }
+
+    function syncMemberBorrowerName() {
+      const memberId = document.getElementById('loan-member-id').value;
+      const mem = state.members.find((m) => m.id === memberId);
+      if (mem) {
+        document.getElementById('loan-borrower-name').value = mem.name;
+      }
+    }
+
+    function handleIssueLoanOrGrant(e) {
+      e.preventDefault();
+      const facilityType = document.getElementById('loan-facility-type').value;
+      const borrowerCategory = facilityType === 'GRANT' ? 'MEMBER' : document.getElementById('loan-borrower-category').value;
+      const memberId = borrowerCategory === 'MEMBER' ? document.getElementById('loan-member-id').value : null;
+
+      if (borrowerCategory === 'MEMBER' && !memberId) {
+        showToast('Please select a member first.', 'error');
+        return;
+      }
+
+      const memberObj = memberId ? state.members.find((m) => m.id === memberId) : null;
+      const borrowerName = borrowerCategory === 'MEMBER'
+        ? (memberObj ? memberObj.name : '')
+        : document.getElementById('loan-borrower-name').value.trim();
+
+      const principal = Number(document.getElementById('loan-principal').value);
+      const interestRate = facilityType === 'GRANT' ? 0 : Math.max(0, Number(document.getElementById('loan-interest-rate').value) || 0);
+      const issueDate = document.getElementById('loan-issue-date').value;
+      const dueDate = document.getElementById('loan-due-date').value;
+
+      if (!borrowerName || !(principal > 0) || !issueDate || !dueDate) return;
+
+      const initialInterest = Number((principal * (interestRate / 100)).toFixed(2));
+
+      state.loans.push({
+        id: uid(facilityType === 'GRANT' ? 'grant' : 'loan'),
+        facilityType,
+        borrowerCategory,
+        memberId,
+        borrowerName,
+        principal,
+        interestRate,
+        initialInterest,
+        remainingPrincipal: principal,
+        remainingInterest: initialInterest,
+        interestEarned: 0,
+        issueDate,
+        dueDate,
+        carryForwards: [],
+      });
+
+      state.cashbook.push({
+        id: uid('cb'),
+        date: issueDate,
+        description: facilityType === 'GRANT'
+          ? `0% Grant disbursed to Member: ${borrowerName}`
+          : `${borrowerCategory === 'MEMBER' ? 'Member' : 'Non-Member'} Loan disbursed: ${borrowerName} (${interestRate}%)`,
+        category: facilityType === 'GRANT' ? 'GRANT_DISBURSEMENT' : 'LOAN_DISBURSEMENT',
+        amount: -principal,
+      });
+
+      saveState();
+      document.getElementById('loan-principal').value = '';
+      if (borrowerCategory === 'NON_MEMBER') document.getElementById('loan-borrower-name').value = '';
+      renderAll();
+      showToast(`${facilityType === 'GRANT' ? '0% Grant' : 'Loan'} issued to ${borrowerName}.`);
+    }
+
+    function renderRepaymentPreview() {
+      const loanId = document.getElementById('repay-loan-select').value;
+      const box = document.getElementById('repay-loan-preview');
+      const loan = state.loans.find((l) => l.id === loanId);
+      if (!loan) {
+        box.textContent = 'No active loans or grants available for repayment.';
+        return;
+      }
+      const total = (Number(loan.remainingPrincipal) || 0) + (Number(loan.remainingInterest) || 0);
+      box.innerHTML = `
+        <div><strong>Borrower:</strong> ${escapeHtml(loan.borrowerName)} (${loan.facilityType === 'GRANT' ? '0% Grant' : loan.borrowerCategory === 'MEMBER' ? 'Member Loan' : 'Non-Member Loan'})</div>
+        <div class="tabular-nums"><strong>Rem. Principal:</strong> ${formatMoney(loan.remainingPrincipal)} &bull; <strong>Rem. Interest:</strong> ${formatMoney(loan.remainingInterest)}</div>
+        <div class="tabular-nums font-bold text-slate-900">Total Payoff Balance: ${formatMoney(total)}</div>
+      `;
+    }
+
+    function handleRecordRepayment(e) {
+      e.preventDefault();
+      const loanId = document.getElementById('repay-loan-select').value;
+      const amount = Number(document.getElementById('repay-amount').value);
+      const date = document.getElementById('repay-date').value;
+      const loan = state.loans.find((l) => l.id === loanId);
+
+      if (!loan || !(amount > 0) || !date) return;
+
+      const totalDue = Number(((Number(loan.remainingPrincipal) || 0) + (Number(loan.remainingInterest) || 0)).toFixed(2));
+      if (amount > totalDue + 0.01) {
+        showToast(`Payment exceeds remaining balance (${formatMoney(totalDue)}).`, 'error');
+        return;
+      }
+
+      // Pay interest first, then principal
+      let rem = amount;
+      const interestPaid = Number(Math.min(rem, Number(loan.remainingInterest) || 0).toFixed(2));
+      rem = Number((rem - interestPaid).toFixed(2));
+      const principalPaid = Number(Math.min(rem, Number(loan.remainingPrincipal) || 0).toFixed(2));
+
+      loan.remainingInterest = Number(Math.max(0, (Number(loan.remainingInterest) || 0) - interestPaid).toFixed(2));
+      loan.remainingPrincipal = Number(Math.max(0, (Number(loan.remainingPrincipal) || 0) - principalPaid).toFixed(2));
+      loan.interestEarned = Number(((Number(loan.interestEarned) || 0) + interestPaid).toFixed(2));
+
+      state.repayments.push({
+        id: uid('rep'),
+        loanId: loan.id,
+        amount,
+        principalPaid,
+        interestPaid,
+        date,
+      });
+
+      state.cashbook.push({
+        id: uid('cb'),
+        date,
+        description: `Repayment from ${loan.borrowerName} (Prin: ${formatMoney(principalPaid)}, Int: ${formatMoney(interestPaid)})`,
+        category: 'LOAN_REPAYMENT',
+        amount: amount,
+      });
+
+      saveState();
+      document.getElementById('repay-amount').value = '';
+      renderAll();
+      showToast(`Repayment of ${formatMoney(amount)} recorded.`);
+    }
+
+    function renderLoansSection() {
+      // Populate member select in loan form
+      const memSelect = document.getElementById('loan-member-id');
+      const prevMem = memSelect.value;
+      memSelect.innerHTML = state.members.length
+        ? state.members.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')
+        : `<option value="">No members available</option>`;
+      if (prevMem && state.members.some((m) => m.id === prevMem)) memSelect.value = prevMem;
+
+      // Populate active loans in repayment select
+      const repaySelect = document.getElementById('repay-loan-select');
+      const activeLoans = state.loans.filter((l) => (Number(l.remainingPrincipal) || 0) + (Number(l.remainingInterest) || 0) > 0.0001);
+      const prevLoan = repaySelect.value;
+      repaySelect.innerHTML = activeLoans.length
+        ? activeLoans.map((l) => {
+            const tot = (Number(l.remainingPrincipal) || 0) + (Number(l.remainingInterest) || 0);
+            return `<option value="${l.id}">${escapeHtml(l.borrowerName)} — Due ${formatMoney(tot)} (${l.facilityType === 'GRANT' ? '0% Grant' : l.borrowerCategory === 'MEMBER' ? 'Member' : 'Non-Member'})</option>`;
+          }).join('')
+        : `<option value="">No open balances</option>`;
+      if (prevLoan && activeLoans.some((l) => l.id === prevLoan)) repaySelect.value = prevLoan;
+      renderRepaymentPreview();
+
+      // Filter loans table
+      const filterType = document.getElementById('loan-filter-type')?.value || 'ALL';
+      const filtered = state.loans.filter((l) => {
+        if (filterType === 'MEMBER_LOAN') return l.facilityType === 'LOAN' && l.borrowerCategory === 'MEMBER';
+        if (filterType === 'NON_MEMBER_LOAN') return l.facilityType === 'LOAN' && l.borrowerCategory === 'NON_MEMBER';
+        if (filterType === 'MEMBER_GRANT') return l.facilityType === 'GRANT';
+        return true;
+      });
+
+      const tbody = document.getElementById('loans-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-slate-400">No loans or grants match this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((l) => {
+        const remP = Number(l.remainingPrincipal) || 0;
+        const remI = Number(l.remainingInterest) || 0;
+        const totalDue = remP + remI;
+        const overdueDays = getLoanOverdueDays(l);
+        const eligible = isLoanEligibleForCarryForward(l);
+        const cfCount = (l.carryForwards || []).length;
+
+        const typeBadge = l.facilityType === 'GRANT'
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">0% Grant</span>`
+          : l.borrowerCategory === 'MEMBER'
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-100 text-brand-800">Member Loan (${l.interestRate}%)</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900">Non-Member Loan (${l.interestRate}%)</span>`;
+
+        let statusHtml = '';
+        if (totalDue <= 0.0001) {
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Settled</span>`;
+        } else if (eligible) {
+          const ratePct = l.borrowerCategory === 'MEMBER' ? 10 : 15;
+          statusHtml = `
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">&gt;15d Late • +${ratePct}% Eligible</span>
+              <button type="button" onclick="applySingleCarryForward('${l.id}')" class="block px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold">
+                Apply +${ratePct}% Compound
+              </button>
+            </div>
+          `;
+        } else if (overdueDays > 0) {
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">${overdueDays}d Overdue (Grace ≤15d)</span>`;
+        } else {
+          statusHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">Active / On Time</span>`;
+        }
+
+        const cfHistoryHtml = cfCount > 0
+          ? `<div class="text-[11px] text-slate-500 mt-1">Carried forward ${cfCount}x (last: +${formatMoney(l.carryForwards[cfCount - 1].compoundCharge)})</div>`
+          : '';
+
+        return `
+          <tr class="hover:bg-slate-50/80 align-top">
+            <td class="py-3 px-4">
+              <div class="font-semibold text-slate-900">${escapeHtml(l.borrowerName)}</div>
+              <div class="text-[11px] text-slate-500 tabular-nums">Issued: ${formatMoney(l.principal)} • Earned Int: ${formatMoney(l.interestEarned)}</div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${typeBadge}</td>
+            <td class="py-3 px-4 tabular-nums whitespace-nowrap">
+              <div class="text-slate-700">Issue: ${l.issueDate}</div>
+              <div class="text-slate-500">Due: ${l.dueDate}</div>
+              ${overdueDays > 0 && totalDue > 0.0001 ? `<div class="text-xs font-semibold text-rose-600">${overdueDays} days past due</div>` : ''}
+            </td>
+            <td class="py-3 px-4 text-right tabular-nums font-medium text-slate-800">${formatMoney(remP)}</td>
+            <td class="py-3 px-4 text-right tabular-nums font-medium text-slate-800">${formatMoney(remI)}</td>
+            <td class="py-3 px-4 text-right tabular-nums font-bold ${totalDue > 0 ? 'text-slate-900' : 'text-emerald-700'}">${formatMoney(totalDue)}</td>
+            <td class="py-3 px-4">${statusHtml}${cfHistoryHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function applySingleCarryForward(loanId) {
+      if (applyCarryForwardToLoan(loanId)) {
+        saveState();
+        renderAll();
+        showToast('Compound carry-forward applied to loan.', 'warn');
+      }
+    }
+
+    /* =========================================================================
+       SINGLE-COLUMN CASHBOOK, CSV EXPORT & JSON BACKUP/RESTORE
+       ========================================================================= */
+    function formatCategoryLabel(cat) {
+      const map = {
+        SAVINGS_DEPOSIT: 'Savings Deposit',
+        SAVINGS_WITHDRAWAL: 'Savings Withdrawal',
+        LOAN_DISBURSEMENT: 'Loan Disbursement',
+        GRANT_DISBURSEMENT: '0% Grant Disbursement',
+        LOAN_REPAYMENT: 'Loan / Grant Repayment',
+        MANUAL_ENTRY: 'Manual Cash Entry',
+      };
+      return map[cat] || cat;
+    }
+
+    function handleManualCashEntry(e) {
+      e.preventDefault();
+      const date = document.getElementById('mcb-date').value;
+      const description = document.getElementById('mcb-desc').value.trim();
+      const amount = Number(document.getElementById('mcb-signed-amount').value);
+
+      if (!date || !description || !Number.isFinite(amount) || amount === 0) {
+        showToast('Enter a valid non-zero amount (+ for inflow, - for outflow).', 'error');
+        return;
+      }
+
+      state.cashbook.push({
+        id: uid('cb'),
+        date,
+        description,
+        category: 'MANUAL_ENTRY',
+        amount,
+      });
+
+      saveState();
+      document.getElementById('mcb-desc').value = '';
+      document.getElementById('mcb-signed-amount').value = '';
+      renderAll();
+      showToast('Cashbook entry added.');
+    }
+
+    function clearCashbookFilters() {
+      document.getElementById('cb-from').value = '';
+      document.getElementById('cb-to').value = '';
+      document.getElementById('cb-category').value = 'ALL';
+      renderCashbookSection();
+    }
+
+    function getFilteredCashbookWithRunningBalance() {
+      const from = document.getElementById('cb-from')?.value || '';
+      const to = document.getElementById('cb-to')?.value || '';
+      const cat = document.getElementById('cb-category')?.value || 'ALL';
+
+      // Sort chronologically by date, preserving insertion order on same date
+      const sorted = state.cashbook.map((tx, idx) => ({ ...tx, _idx: idx })).sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return a._idx - b._idx;
+      });
+
+      let running = 0;
+      const withBalance = sorted.map((tx) => {
+        running = Number((running + (Number(tx.amount) || 0)).toFixed(2));
+        return { ...tx, runningBalance: running };
+      });
+
+      return withBalance.filter((tx) => {
+        if (from && tx.date < from) return false;
+        if (to && tx.date > to) return false;
+        if (cat !== 'ALL' && tx.category !== cat) return false;
+        return true;
+      });
+    }
+
+    function renderCashbookSection() {
+      const rows = getFilteredCashbookWithRunningBalance();
+      const tbody = document.getElementById('cashbook-table-body');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 px-4 text-center text-slate-400">No cashbook transactions match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((tx) => {
+        const amt = Number(tx.amount) || 0;
+        const isIn = amt >= 0;
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-4 tabular-nums whitespace-nowrap text-slate-700">${tx.date}</td>
+            <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(tx.description)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHtml(formatCategoryLabel(tx.category))}</span>
+            </td>
+            <td class="py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap ${isIn ? 'text-emerald-700' : 'text-rose-700'}">
+              ${formatMoney(amt, true)}
+            </td>
+            <td class="py-3 px-4 text-right tabular-nums font-semibold whitespace-nowrap text-slate-900">
+              ${formatMoney(tx.runningBalance)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportCashbookCSV() {
+      const rows = getFilteredCashbookWithRunningBalance();
+      const cur = state.settings.currency || 'UGX';
+      const header = ['Date', 'Description', 'Category', `Amount (${cur})`, `Running Balance (${cur})`];
+      const csvLines = [
+        header.map(csvEscape).join(','),
+        ...rows.map((r) => [
+          r.date,
+          r.description,
+          formatCategoryLabel(r.category),
+          Number(r.amount) || 0,
+          Number(r.runningBalance) || 0,
+        ].map(csvEscape).join(',')),
+      ];
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `${slugify(state.settings.groupName)}-single-column-cashbook-${todayISO()}.csv`);
+      showToast('Cashbook exported as CSV.');
+    }
+
+    function csvEscape(val) {
+      const str = String(val ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function slugify(str) {
+      return (str || 'savings-group').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJSONBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'Savings & Loan Group Manager',
+        data: state,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `${slugify(state.settings.groupName)}-backup-${todayISO()}.json`);
+      showToast('Full JSON backup downloaded.');
+    }
+
+    function importJSONBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const candidate = parsed.data && parsed.data.settings ? parsed.data : parsed;
+          if (!candidate || !candidate.settings || !Array.isArray(candidate.members) || !Array.isArray(candidate.cashbook)) {
+            throw new Error('Invalid backup structure.');
+          }
+          state = {
+            ...state,
+            ...candidate,
+            settings: { ...state.settings, ...candidate.settings },
+          };
+          saveState();
+          renderAll();
+          showToast('Backup restored successfully.');
+        } catch (err) {
+          showToast('Failed to import JSON backup: ' + err.message, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       SETTINGS, SAMPLE DATA & RESET
+       ========================================================================= */
+    function handleSaveSettings(e) {
+      e.preventDefault();
+      const groupName = document.getElementById('set-group-name').value.trim();
+      const currency = document.getElementById('set-currency').value.trim() || 'UGX';
+      const defaultLoanRate = Math.max(0, Number(document.getElementById('set-default-rate').value) || 0);
+
+      if (!groupName) return;
+      state.settings.groupName = groupName;
+      state.settings.currency = currency;
+      state.settings.defaultLoanRate = defaultLoanRate;
+
+      saveState();
+      renderAll();
+      showToast('Group settings saved.');
+    }
+
+    function populateSettingsForm() {
+      document.getElementById('set-group-name').value = state.settings.groupName;
+      document.getElementById('set-currency').value = state.settings.currency;
+      document.getElementById('set-default-rate').value = state.settings.defaultLoanRate ?? 10;
+    }
+
+    function loadSampleDataset() {
+      state = buildSampleState();
+      saveState();
+      renderAll();
+      showToast('Sample savings group data loaded (includes a >15-day overdue loan).');
+    }
+
+    function confirmResetAllData() {
+      document.getElementById('reset-confirm-box').classList.remove('hidden');
+    }
+
+    function executeResetAllData() {
+      state = {
+        settings: {
+          groupName: state.settings.groupName || 'My Savings & Loan Group',
+          currency: state.settings.currency || 'UGX',
+          defaultLoanRate: state.settings.defaultLoanRate ?? 10,
+        },
+        members: [],
+        savingsTx: [],
+        loans: [],
+        repayments: [],
+        cashbook: [],
+        activeTab: 'dashboard',
+        selectedPassbookMemberId: null,
+      };
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast('All records cleared for a clean start.');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* =========================================================================
+       MASTER RENDER & INITIALIZATION
+       ========================================================================= */
+    function renderAll() {
+      syncGroupNameLabels();
+      renderDashboard();
+      renderMembersSection();
+      renderLoansSection();
+      renderCashbookSection();
+      populateSettingsForm();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const hadSaved = loadState();
+      if (!hadSaved) {
+        state = buildSampleState();
+        saveState();
+      }
+
+      // Default date inputs to today
+      const today = todayISO();
+      document.getElementById('member-joined').value = today;
+      document.getElementById('stx-date').value = today;
+      document.getElementById('loan-issue-date').value = today;
+      document.getElementById('loan-due-date').value = offsetDaysISO(30);
+      document.getElementById('repay-date').value = today;
+      document.getElementById('mcb-date').value = today;
+      document.getElementById('loan-interest-rate').value = state.settings.defaultLoanRate ?? 10;
+
+      syncLoanFormRules();
+      switchTab(state.activeTab || 'dashboard');
+    });
+  </script>
+</body>
+</html>
